@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ClipboardEvent, KeyboardEvent } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faSpinner } from '@fortawesome/free-solid-svg-icons';
@@ -49,34 +49,36 @@ export function CustomOtpInput({ otpLength = 6 }: { otpLength?: number }) {
     focusInput(inputIndex + newOtp);
   }
 
-  async function handleVerify() {
-    try {
-      if (otp.length !== otpLength) {
-        throw new Error('Invalid OTP! Try Again');
+  const handleVerify = useCallback(
+    async function (otp: string) {
+      try {
+        if (otp.length !== otpLength) {
+          throw new Error('Invalid OTP! Try Again');
+        }
+        setIsVerifying(true);
+        setVerified(false);
+        await new Promise((res, rej) => {
+          setTimeout(() => {
+            if (otp == '998998') {
+              res(setVerified(true));
+            } else {
+              rej(new Error('Invalid OTP'));
+            }
+          }, 2000);
+        });
+      } catch (error) {
+        console.log(error);
+        if (error instanceof Error) {
+          setError(error.message);
+        } else {
+          setError('An unknown error occurred');
+        }
+      } finally {
+        setIsVerifying(false);
       }
-      setIsVerifying(true);
-      setVerified(false);
-      const finalOtp = otp.join('');
-      await new Promise((res, rej) => {
-        setTimeout(() => {
-          if (finalOtp == '998998') {
-            res(setVerified(true));
-          } else {
-            rej(new Error('Invalid OTP'));
-          }
-        }, 2000);
-      });
-    } catch (error) {
-      console.log(error);
-      if (error instanceof Error) {
-        setError(error.message);
-      } else {
-        setError('An unknown error occurred');
-      }
-    } finally {
-      setIsVerifying(false);
-    }
-  }
+    },
+    [otpLength]
+  );
 
   useEffect(() => {
     focusInput(0);
@@ -115,7 +117,7 @@ export function CustomOtpInput({ otpLength = 6 }: { otpLength?: number }) {
         </div>
         <button
           className="py-2 px-4 bg-my-blue text-white rounded-sm mb-4 hover:cursor-pointer"
-          onClick={handleVerify}
+          onClick={() => handleVerify(otp.join(''))}
         >
           Verify {isVerifying && <FontAwesomeIcon icon={faSpinner} spin />}
         </button>
